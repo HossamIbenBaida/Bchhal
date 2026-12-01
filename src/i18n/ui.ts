@@ -7,6 +7,11 @@ export const sections = {
   prices: { fr: 'prix', en: 'prices' },
   darija: { fr: 'darija', en: 'darija' },
   budget: { fr: 'budget', en: 'budget' },
+  itineraries: { fr: 'itineraires', en: 'itineraries' },
+  method: { fr: 'methode', en: 'method' },
+  about: { fr: 'a-propos', en: 'about' },
+  privacy: { fr: 'confidentialite', en: 'privacy' },
+  legal: { fr: 'mentions-legales', en: 'legal' },
 } as const;
 export type Section = keyof typeof sections;
 
@@ -38,6 +43,20 @@ export const ui = {
     'darija.when': 'Quand l’utiliser',
     'budget.title': 'Budget voyage Maroc',
     'footer.legal': 'Aucune donnée personnelle collectée sur ce site.',
+    'nav.itineraries': 'Itinéraires',
+    'nav.method': 'Notre méthode',
+    'nav.about': 'À propos',
+    'nav.privacy': 'Confidentialité',
+    'nav.legal': 'Mentions légales',
+    'common.draft': 'Brouillon : visible seulement en local (npm run dev), pas publié.',
+    'common.affiliate': 'Lien affilié',
+    'common.affiliateNote': 'Si vous réservez par ce lien, Bchhal touche une commission, sans surcoût pour vous.',
+    'darija.next': 'Phrase suivante',
+    'darija.situation': 'Situation',
+    'darija.allSituation': 'Toutes les phrases de cette situation',
+    'budget.city': 'Budget par ville',
+    'budget.estimate': 'Estimer ce voyage',
+    'itin.days': 'jours',
   },
   en: {
     'site.name': 'Bchhal?',
@@ -66,6 +85,20 @@ export const ui = {
     'darija.when': 'When to use it',
     'budget.title': 'Morocco travel budget',
     'footer.legal': 'No personal data is collected on this site.',
+    'nav.itineraries': 'Itineraries',
+    'nav.method': 'Our method',
+    'nav.about': 'About',
+    'nav.privacy': 'Privacy',
+    'nav.legal': 'Legal notice',
+    'common.draft': 'Draft: only visible locally (npm run dev), not published.',
+    'common.affiliate': 'Affiliate link',
+    'common.affiliateNote': 'If you book through this link, Bchhal earns a commission at no extra cost to you.',
+    'darija.next': 'Next phrase',
+    'darija.situation': 'Situation',
+    'darija.allSituation': 'All phrases for this situation',
+    'budget.city': 'Budget by city',
+    'budget.estimate': 'Estimate this trip',
+    'itin.days': 'days',
   },
 } as const;
 
@@ -77,9 +110,12 @@ export function t(lang: Lang, key: UIKey): string {
 
 export const otherLang = (lang: Lang): Lang => (lang === 'fr' ? 'en' : 'fr');
 
-/** Builds a localised path: path('fr', 'prices', 'tapis') -> /fr/prix/tapis/ */
-export function path(lang: Lang, section?: Section, slug?: string): string {
-  const parts = [lang, section && sections[section][lang], slug].filter(Boolean);
+/**
+ * Builds a localised path: path('fr', 'prices', 'tapis') -> /fr/prix/tapis/
+ * Extra segments are appended as-is: path('fr', 'darija', 'situation', 'souk').
+ */
+export function path(lang: Lang, section?: Section, ...segments: string[]): string {
+  const parts = [lang, section && sections[section][lang], ...segments].filter(Boolean);
   return `/${parts.join('/')}/`;
 }
 

@@ -1,21 +1,44 @@
 ---
 // Served by Cloudflare for any unknown URL (not_found_handling = "404-page").
+// Bilingual because we cannot know the visitor's language from a wrong URL.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { path } from '@/i18n/ui';
+
+const links = [
+  { fr: 'Juste prix au souk', en: 'Fair prices in the souk', fh: path('fr', 'prices'), eh: path('en', 'prices') },
+  { fr: 'Darija de poche', en: 'Pocket Darija', fh: path('fr', 'darija'), eh: path('en', 'darija') },
+  { fr: 'Budget voyage', en: 'Travel budget', fh: path('fr', 'budget'), eh: path('en', 'budget') },
+];
 ---
 
-<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Page introuvable | Bchhal ?</title>
-    <style>
-      body { font-family: system-ui, sans-serif; background: #fff8ef; color: #2a1d17; max-width: 36rem; margin: 15vh auto; padding: 0 16px; }
-      a { color: #b4472b; }
-    </style>
-  </head>
-  <body>
-    <h1>Page introuvable · Page not found</h1>
-    <p><a href="/fr/">Retour à l'accueil</a> · <a href="/en/">Back to home</a></p>
-  </body>
-</html>
+<BaseLayout
+  lang="fr"
+  title="Page introuvable · Page not found"
+  description="Cette page n'existe pas. This page does not exist."
+  alternates={{ fr: path('fr'), en: path('en') }}
+  noindex
+>
+  <section class="bc-zellige -mx-4 px-4 py-10 text-center sm:mx-0 sm:rounded-[var(--radius-md)]">
+    <p class="font-display text-7xl font-bold text-zellige">4<span class="text-saffron">0</span>4</p>
+    <h1 class="mt-2 text-3xl font-bold">Bchhal… <span class="text-saffron">?</span></h1>
+    <p class="mt-3">Cette page n'existe pas, ou elle a changé d'adresse.</p>
+    <p lang="en" class="text-ink-muted">This page does not exist, or it has moved.</p>
+  </section>
+
+  <div class="mt-8 grid gap-6 sm:grid-cols-2">
+    <div>
+      <h2 class="bc-label mb-3">Français</h2>
+      <ul class="grid gap-2">
+        <li><a href={path('fr')} class="bc-btn bc-btn--block">Retour à l'accueil</a></li>
+        {links.map((l) => <li><a href={l.fh} class="bc-card block p-3 font-medium">{l.fr} →</a></li>)}
+      </ul>
+    </div>
+    <div lang="en">
+      <h2 class="bc-label mb-3">English</h2>
+      <ul class="grid gap-2">
+        <li><a href={path('en')} class="bc-btn bc-btn--block">Back to home</a></li>
+        {links.map((l) => <li><a href={l.eh} class="bc-card block p-3 font-medium">{l.en} →</a></li>)}
+      </ul>
+    </div>
+  </div>
+</BaseLayout>
