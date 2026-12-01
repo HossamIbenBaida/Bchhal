@@ -1,0 +1,51 @@
+---
+/**
+ * Trust and legal pages (method, about, privacy, legal notice).
+ * Text lives in src/content/pages/<key>.<lang>.md.
+ * While `toReview: true`, the page is noindex (kept out of Google and the sitemap)
+ * and shows a reminder in `npm run dev`. Set it to false once every [À compléter] is filled.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import UpdatedAt from '@/components/UpdatedAt.astro';
+import { getEntry, render } from 'astro:content';
+import { type Lang, type Section, t, path } from '@/i18n/ui';
+
+export type StaticKey = 'methode' | 'a-propos' | 'confidentialite' | 'mentions-legales';
+export const staticSections: Record<StaticKey, Section> = {
+  methode: 'method',
+  'a-propos': 'about',
+  confidentialite: 'privacy',
+  'mentions-legales': 'legal',
+};
+
+interface Props { lang: Lang; page: StaticKey }
+const { lang, page } = Astro.props;
+const entry = await getEntry('pages', `${page}.${lang}`);
+if (!entry) throw new Error(`Missing src/content/pages/${page}.${lang}.md`);
+const { Content } = await render(entry);
+const section = staticSections[page];
+const d = entry.data;
+---
+
+<BaseLayout
+  {lang}
+  title={d.title}
+  description={d.description}
+  alternates={{ fr: path('fr', section), en: path('en', section) }}
+  noindex={d.toReview}
+  breadcrumbs={[{ name: t(lang, 'nav.home'), href: path(lang) }, { name: d.title, href: path(lang, section) }]}
+>
+  {
+    import.meta.env.DEV && d.toReview && (
+      <p class="bc-note mb-4">
+        <span class="bc-stamp bc-stamp--verify shrink-0">!</span>
+        <span>Dev only: toReview is true, fill every [À compléter] then set it to false (page is noindex until then).</span>
+      </p>
+    )
+  }
+  <article>
+    <h1 class="text-3xl font-bold sm:text-4xl">{d.title}</h1>
+    <UpdatedAt {lang} date={d.updated} />
+    <div class="prose-bc mt-6"><Content /></div>
+  </article>
+</BaseLayout>

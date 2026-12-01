@@ -1,0 +1,9 @@
+---
+import SituationTemplate from '@/components/templates/SituationTemplate.astro';
+import { situationPaths } from '@/lib/content';
+
+export const getStaticPaths = () => situationPaths('en');
+const { situation } = Astro.props;
+---
+
+<SituationTemplate lang="en" {situation} />
