@@ -5,6 +5,8 @@ import Faq from '@/components/Faq.astro';
 import UpdatedAt from '@/components/UpdatedAt.astro';
 import { type Lang, t, path } from '@/i18n/ui';
 import { faqLd } from '@/lib/seo';
+import RelatedLinks from '@/components/RelatedLinks.astro';
+import { getVilles, getItineraires, villeUrl, itineraireUrl } from '@/lib/content';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -13,7 +15,16 @@ const description =
   lang === 'fr'
     ? 'Estimez le budget de votre voyage au Maroc selon la ville, la durée et votre style : riad, repas, taxis, hammam, désert et pourboires.'
     : 'Estimate your Morocco trip budget by city, length and travel style: riad, food, taxis, hammam, desert and tips.';
+const villes = await getVilles();
+const itins = (await getItineraires()).filter((i) => i.data.lang === lang);
 const faq = [
+  {
+    q: { fr: 'Le total est-il par personne ou pour le groupe ?', en: 'Is the total per person or for the group?' },
+    a: {
+      fr: 'Les deux sont affichés. L’hébergement est compté par chambre de deux personnes ; les repas, taxis, pourboires et la plupart des extras sont comptés par personne. Le taxi aéroport est compté par véhicule.',
+      en: 'Both are shown. Lodging is counted per room for two people; food, taxis, tips and most extras are counted per person. The airport taxi is counted per vehicle.',
+    },
+  },
   {
     q: { fr: 'Le calculateur inclut-il le vol ?', en: 'Does the calculator include flights?' },
     a: { fr: 'Non. Il couvre les dépenses sur place au Maroc ; ajoutez le prix de votre vol à part.', en: 'No. It covers spending in Morocco; add your flight price separately.' },
@@ -35,8 +46,15 @@ const faq = [
   jsonLd={[faqLd(faq, lang)]}
 >
   <h1 class="text-3xl font-bold sm:text-4xl">{title}</h1>
-  <UpdatedAt {lang} date={new Date('2026-11-26')} />
+  <UpdatedAt {lang} date={new Date('2026-12-01')} />
   <p class="my-4">{description}</p>
   <BudgetCalculator {lang} />
+  <RelatedLinks
+    {lang}
+    groups={[
+      { title: t(lang, 'budget.city'), links: villes.map((v) => ({ href: villeUrl(lang, v), label: v.data.name[lang] })) },
+      { title: t(lang, 'nav.itineraries'), links: itins.map((i) => ({ href: itineraireUrl(i), label: i.data.title, hint: `${i.data.days} ${t(lang, 'itin.days')}` })) },
+    ]}
+  />
   <Faq {lang} {faq} />
 </BaseLayout>

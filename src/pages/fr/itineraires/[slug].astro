@@ -1,0 +1,9 @@
+---
+import ItineraireTemplate from '@/components/templates/ItineraireTemplate.astro';
+import { itinerairePaths } from '@/lib/content';
+
+export const getStaticPaths = () => itinerairePaths('fr');
+const { entry } = Astro.props;
+---
+
+<ItineraireTemplate {entry} />

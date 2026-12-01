@@ -1,0 +1,72 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import RelatedLinks from '@/components/RelatedLinks.astro';
+import AffiliateBox from '@/components/AffiliateBox.astro';
+import UpdatedAt from '@/components/UpdatedAt.astro';
+import { render } from 'astro:content';
+import { t, path } from '@/i18n/ui';
+import { type Itineraire, itineraireAlternates, villeById, villeUrl, getObjets, objetUrl, getPhrases, phraseUrl } from '@/lib/content';
+import budget from '@/data/budget.json';
+
+interface Props { entry: Itineraire }
+const { entry } = Astro.props;
+const d = entry.data;
+const lang = d.lang;
+const { Content } = await render(entry);
+const alternates = await itineraireAlternates(entry);
+const ville = await villeById(d.city);
+const cityName = budget.cities[d.city as keyof typeof budget.cities]?.[lang] ?? d.city;
+
+// "Estimate this trip": the city page if it exists, else the main calculator, prefilled with ?city&days.
+const estimate = `${ville ? villeUrl(lang, ville) : path(lang, 'budget')}?city=${d.city}&days=${d.days}`;
+const objets = (await getObjets()).filter((o) => o.data.cities.includes(d.city));
+const phrases = (await getPhrases()).slice(0, 4);
+
+const tripLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TouristTrip',
+  name: d.title,
+  description: d.description,
+  inLanguage: lang,
+  touristType: lang === 'fr' ? 'Voyageurs indépendants' : 'Independent travellers',
+};
+---
+
+<BaseLayout
+  {lang}
+  title={d.title}
+  description={d.description}
+  {alternates}
+  draft={d.draft}
+  breadcrumbs={[
+    { name: t(lang, 'nav.home'), href: path(lang) },
+    { name: t(lang, 'nav.itineraries'), href: path(lang, 'itineraries') },
+    { name: d.title, href: alternates[lang]! },
+  ]}
+  jsonLd={[d.draft ? null : tripLd]}
+>
+  <article>
+    <h1 class="text-3xl font-bold sm:text-4xl">{d.title}</h1>
+    <UpdatedAt {lang} date={d.updated} />
+    <p class="mt-3 flex flex-wrap gap-2">
+      <span class="bc-stamp">{cityName}</span>
+      <span class="bc-stamp">{d.days} {t(lang, 'itin.days')}</span>
+    </p>
+    <p class="mt-4 text-lg leading-relaxed">{d.description}</p>
+
+    <div class="prose-bc mt-6"><Content /></div>
+
+    <a href={estimate} class="bc-btn mt-4">{t(lang, 'budget.estimate')} →</a>
+
+    <AffiliateBox {lang} slot="souk-tour" />
+
+    <RelatedLinks
+      {lang}
+      groups={[
+        { title: t(lang, 'budget.city'), links: ville ? [{ href: villeUrl(lang, ville), label: ville.data.name[lang] }] : [] },
+        { title: t(lang, 'nav.prices'), links: objets.map((o) => ({ href: objetUrl(lang, o), label: o.data.name[lang] })) },
+        { title: t(lang, 'nav.darija'), links: phrases.map((p) => ({ href: phraseUrl(lang, p), label: p.data.latin, hint: p.data.meaning[lang] })) },
+      ]}
+    />
+  </article>
+</BaseLayout>
