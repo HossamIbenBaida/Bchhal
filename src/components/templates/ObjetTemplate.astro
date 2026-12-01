@@ -4,8 +4,11 @@ import Faq from '@/components/Faq.astro';
 import UpdatedAt from '@/components/UpdatedAt.astro';
 import { getEntries } from 'astro:content';
 import { type Lang, t, path, otherLang } from '@/i18n/ui';
+import RelatedLinks from '@/components/RelatedLinks.astro';
+import AffiliateBox from '@/components/AffiliateBox.astro';
+import { Picture } from 'astro:assets';
 import { faqLd } from '@/lib/seo';
-import type { Objet } from '@/lib/content';
+import { type Objet, getVilles, getItineraires, phraseUrl, villeUrl, itineraireUrl } from '@/lib/content';
 import budget from '@/data/budget.json';
 
 interface Props { lang: Lang; entry: Objet }
@@ -35,7 +38,20 @@ const productLd = verified.length
     }
   : null;
 
-const title = lang === 'fr' ? `Prix d'un ${d.name.fr.toLowerCase()} au souk de Marrakech` : `${d.name.en} price in the Marrakech souk`;
+const title =
+  d.title?.[lang] ?? (lang === 'fr' ? `Prix d'un ${d.name.fr.toLowerCase()} au souk de Marrakech` : `${d.name.en} price in the Marrakech souk`);
+
+// Internal links: phrase(s) to say, budget of each city where the item is sold, itineraries there.
+const villes = (await getVilles()).filter((v) => d.cities.includes(v.id));
+// Cities without a budget page yet fall back to the calculator prefilled with ?city=.
+const cityLinks = d.cities
+  .filter((c) => c in budget.cities)
+  .map((c) => {
+    const v = villes.find((x) => x.id === c);
+    const name = budget.cities[c as keyof typeof budget.cities][lang];
+    return { href: v ? villeUrl(lang, v) : `${path(lang, 'budget')}?city=${c}`, label: `${t(lang, 'budget.title')} : ${name}` };
+  });
+const itins = (await getItineraires()).filter((i) => i.data.lang === lang && d.cities.includes(i.data.city));
 ---
 
 <BaseLayout
@@ -53,6 +69,13 @@ const title = lang === 'fr' ? `Prix d'un ${d.name.fr.toLowerCase()} au souk de M
   <article>
     <h1 class="text-3xl font-bold sm:text-4xl">{title}</h1>
     <UpdatedAt {lang} date={d.updated} />
+    {
+      d.image && (
+        <div class="bc-item__window mx-auto mt-6 w-full max-w-sm">
+          <Picture src={d.image} alt={d.imageAlt?.[lang] ?? d.name[lang]} widths={[320, 480, 640]} sizes="(min-width: 640px) 384px, 100vw" formats={['avif', 'webp']} loading="eager" />
+        </div>
+      )
+    }
     <p class="mt-4 text-lg leading-relaxed">{d.intro[lang]}</p>
 
     <section class="mt-6">
@@ -91,29 +114,33 @@ const title = lang === 'fr' ? `Prix d'un ${d.name.fr.toLowerCase()} au souk de M
       )
     }
 
-    <section class="mt-6">
-      <h2 class="mb-3 text-2xl font-semibold">{t(lang, 'common.related')}</h2>
-      <ul class="grid gap-2">
-        {
-          phrases.filter(Boolean).map((p) => (
-            <li>
-              <a href={path(lang, 'darija', p.data.slug[lang])} class="text-zellige underline">
-                {t(lang, 'prices.phrase')} : « {p.data.latin} » ({p.data.meaning[lang]})
-              </a>
-            </li>
-          ))
-        }
-        {
-          d.cities.filter((c) => c in budget.cities).map((c) => (
-            <li>
-              <a href={`${path(lang, 'budget')}?city=${c}`} class="text-zellige underline">
-                {t(lang, 'budget.title')} : {budget.cities[c as keyof typeof budget.cities][lang]}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+    {
+      phrases.filter(Boolean).length > 0 && (
+        <section class="mt-6">
+          <h2 class="mb-3 text-2xl font-semibold">{t(lang, 'prices.phrase')}</h2>
+          <ul class="grid gap-2">
+            {phrases.filter(Boolean).map((p) => (
+              <li>
+                <a href={phraseUrl(lang, p)} class="bc-card flex items-center justify-between gap-3 p-4">
+                  <span><span class="font-display text-lg font-semibold">{p.data.latin}</span> <span class="text-sm text-ink-muted">{p.data.meaning[lang]}</span></span>
+                  <span lang="ar" dir="rtl" class="bc-ar text-2xl text-zellige">{p.data.arabic}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <AffiliateBox {lang} slot="souk-tour" />
+
+    <RelatedLinks
+      {lang}
+      groups={[
+        { title: t(lang, 'budget.city'), links: cityLinks },
+        { title: t(lang, 'nav.itineraries'), links: itins.map((i) => ({ href: itineraireUrl(i), label: i.data.title, hint: `${i.data.days} ${t(lang, 'itin.days')}` })) },
+      ]}
+    />
 
     <Faq {lang} faq={d.faq} />
   </article>

@@ -1,0 +1,36 @@
+---
+/**
+ * Affiliate slot (Viator, eSIM…). Links come from src/data/affiliates.json.
+ * Always labelled "affiliate link" and rel="sponsored": required by Google and by partners.
+ * Empty slots render a dashed placeholder in dev and nothing in production.
+ */
+import { type Lang, t } from '@/i18n/ui';
+import affiliates from '@/data/affiliates.json';
+
+type SlotId = keyof typeof affiliates.slots;
+interface Props { lang: Lang; slot: SlotId }
+const { lang, slot } = Astro.props;
+const s = affiliates.slots[slot];
+const show = Boolean(s.url) || import.meta.env.DEV;
+---
+
+{
+  show && (
+    <aside class:list={['bc-card mt-6 grid gap-2 p-4', !s.url && 'border-dashed']} aria-label={t(lang, 'common.affiliate')}>
+      <p class="bc-label flex items-center gap-2">
+        <span class="bc-btn__star text-saffron" aria-hidden="true" />
+        {t(lang, 'common.affiliate')} · {s.partner}
+      </p>
+      <p class="font-display text-lg font-semibold">{s.title[lang]}</p>
+      <p class="text-sm text-ink-muted">{s.text[lang]}</p>
+      {s.url ? (
+        <a href={s.url} rel="sponsored nofollow noopener" target="_blank" class="bc-btn bc-btn--saffron w-fit">
+          {s.cta[lang]}
+        </a>
+      ) : (
+        <p class="text-xs text-grenade">Dev only: no URL yet in src/data/affiliates.json ({slot}).</p>
+      )}
+      <p class="text-xs text-ink-muted">{t(lang, 'common.affiliateNote')}</p>
+    </aside>
+  )
+}

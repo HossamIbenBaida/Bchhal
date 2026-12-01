@@ -5,8 +5,10 @@ import Faq from '@/components/Faq.astro';
 import UpdatedAt from '@/components/UpdatedAt.astro';
 import { getEntries } from 'astro:content';
 import { type Lang, t, path, otherLang } from '@/i18n/ui';
+import RelatedLinks from '@/components/RelatedLinks.astro';
 import { faqLd } from '@/lib/seo';
-import type { Phrase } from '@/lib/content';
+import { situationInfo } from '@/lib/situations';
+import { type Phrase, getPhrases, getVilles, phraseUrl, objetUrl, situationUrl, villeUrl } from '@/lib/content';
 
 interface Props { lang: Lang; entry: Phrase }
 const { lang, entry } = Astro.props;
@@ -15,7 +17,17 @@ const other = otherLang(lang);
 const alternates = { [lang]: path(lang, 'darija', d.slug[lang]), [other]: path(other, 'darija', d.slug[other]) } as Record<Lang, string>;
 
 const objets = await getEntries(d.objets.map((id) => ({ collection: 'objets' as const, id })));
-const related = await getEntries(d.related.map((id) => ({ collection: 'phrases' as const, id })));
+const related = (await getEntries(d.related.map((id) => ({ collection: 'phrases' as const, id })))).filter(Boolean);
+
+// Next phrase of the same situation (wraps around), offered under the card and in show-the-screen mode.
+const sameSituation = (await getPhrases()).filter((p) => p.data.situation === d.situation);
+const next = sameSituation.length > 1 ? sameSituation[(sameSituation.findIndex((p) => p.id === entry.id) + 1) % sameSituation.length] : undefined;
+const nextHref = next && phraseUrl(lang, next);
+
+// City budgets of the items this phrase is used for.
+const cityIds = new Set(objets.filter(Boolean).flatMap((o) => o.data.cities));
+const villes = (await getVilles()).filter((v) => cityIds.has(v.id));
+const situation = situationInfo[d.situation];
 
 const title =
   lang === 'fr'
@@ -44,7 +56,7 @@ const title =
       <p class="bc-phrase__lat">{d.latin}</p>
       <p class="bc-phrase__mean">{t(lang, 'darija.meaning')} : {d.meaning[lang]}</p>
       <div class="bc-phrase__actions">
-        <AudioPlayer {lang} latin={d.latin} arabic={d.arabic} file={d.audio} recorded={d.audioRecorded} />
+        <AudioPlayer {lang} latin={d.latin} arabic={d.arabic} file={d.audio} recorded={d.audioRecorded} {nextHref} />
       </div>
     </div>
 
@@ -53,21 +65,19 @@ const title =
       <p>{d.usage[lang]}</p>
     </section>
 
-    {
-      (objets.length > 0 || related.length > 0) && (
-        <section class="mt-6">
-          <h2 class="mb-3 text-2xl font-semibold">{t(lang, 'common.related')}</h2>
-          <ul class="grid gap-2">
-            {objets.filter(Boolean).map((o) => (
-              <li><a href={path(lang, 'prices', o.data.slug[lang])} class="text-zellige underline">{t(lang, 'nav.prices')} : {o.data.name[lang]}</a></li>
-            ))}
-            {related.filter(Boolean).map((p) => (
-              <li><a href={path(lang, 'darija', p.data.slug[lang])} class="text-zellige underline">« {p.data.latin} »</a></li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    <p class="mt-6 flex flex-wrap gap-3">
+      <a href={situationUrl(lang, d.situation)} class="bc-btn bc-btn--ghost">{t(lang, 'darija.allSituation')} : {situation.label[lang]}</a>
+      {next && <a href={nextHref} class="bc-btn">{t(lang, 'darija.next')} : {next.data.latin} →</a>}
+    </p>
+
+    <RelatedLinks
+      {lang}
+      groups={[
+        { title: t(lang, 'nav.prices'), links: objets.filter(Boolean).map((o) => ({ href: objetUrl(lang, o), label: o.data.name[lang] })) },
+        { title: t(lang, 'nav.darija'), links: related.map((p) => ({ href: phraseUrl(lang, p), label: p.data.latin, hint: p.data.meaning[lang] })) },
+        { title: t(lang, 'budget.city'), links: villes.map((v) => ({ href: villeUrl(lang, v), label: v.data.name[lang] })) },
+      ]}
+    />
 
     <Faq {lang} faq={d.faq} />
   </article>
