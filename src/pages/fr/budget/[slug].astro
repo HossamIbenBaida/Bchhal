@@ -1,0 +1,9 @@
+---
+import BudgetCityTemplate from '@/components/templates/BudgetCityTemplate.astro';
+import { villePaths } from '@/lib/content';
+
+export const getStaticPaths = () => villePaths('fr');
+const { entry } = Astro.props;
+---
+
+<BudgetCityTemplate lang="fr" {entry} />

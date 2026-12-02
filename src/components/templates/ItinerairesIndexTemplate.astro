@@ -1,0 +1,39 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { type Lang, t, path } from '@/i18n/ui';
+import { getItineraires, itineraireUrl } from '@/lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const items = (await getItineraires()).filter((i) => i.data.lang === lang).sort((a, b) => a.data.days - b.data.days);
+const title = lang === 'fr' ? 'Itinéraires au Maroc, avec le budget de chaque étape' : 'Morocco itineraries, with the budget for each stop';
+const description =
+  lang === 'fr'
+    ? 'Des itinéraires jour par jour au Maroc, avec le budget à prévoir, les prix justes au souk et les phrases de darija utiles.'
+    : 'Day-by-day Morocco itineraries, with the budget to plan, fair souk prices and useful Darija phrases.';
+const empty = lang === 'fr' ? 'Les premiers itinéraires arrivent bientôt.' : 'The first itineraries are coming soon.';
+---
+
+<BaseLayout
+  {lang} {title} {description}
+  alternates={{ fr: path('fr', 'itineraries'), en: path('en', 'itineraries') }}
+  noindex={items.length === 0}
+  breadcrumbs={[{ name: t(lang, 'nav.home'), href: path(lang) }, { name: t(lang, 'nav.itineraries'), href: path(lang, 'itineraries') }]}
+>
+  <h1 class="text-3xl font-bold sm:text-4xl">{title}</h1>
+  <p class="my-4">{description}</p>
+  {items.length === 0 && <p class="bc-note">{empty}</p>}
+  <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+    {
+      items.map((i) => (
+        <li>
+          <a href={itineraireUrl(i)} class="bc-card block p-4">
+            <span class="bc-label">{i.data.days} {t(lang, 'itin.days')}</span>
+            <span class="block font-display text-lg font-semibold">{i.data.title}</span>
+            <span class="block text-sm text-ink-muted">{i.data.description}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>

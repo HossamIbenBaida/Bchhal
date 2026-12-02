@@ -244,6 +244,21 @@ a { text-underline-offset: 3px; }
   .bc-wordmark i { font-style: normal; color: var(--saffron); }
 }
 
+/* Long-form Markdown (itineraries, method, legal pages) */
+@layer components {
+  .prose-bc { line-height: 1.7; max-width: 68ch; }
+  .prose-bc > * + * { margin-top: var(--space-4); }
+  .prose-bc h2 { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.25; font-weight: 600; margin-top: var(--space-8); }
+  .prose-bc h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; margin-top: var(--space-6); }
+  .prose-bc ul { list-style: disc; padding-left: 1.25rem; }
+  .prose-bc ol { list-style: decimal; padding-left: 1.25rem; }
+  .prose-bc li::marker { color: var(--brass); }
+  .prose-bc a { color: var(--zellige); text-decoration: underline; }
+  .prose-bc strong { font-weight: 600; }
+  .prose-bc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .prose-bc th, .prose-bc td { border-top: 1px solid var(--hairline); padding: var(--space-2); text-align: left; vertical-align: top; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bc-play, .bc-btn, a.bc-card { transition: none; }
   .bc-play:hover { transform: none; }

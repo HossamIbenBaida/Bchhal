@@ -2,16 +2,12 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { type Lang, t, path } from '@/i18n/ui';
+import { SITUATIONS, situationInfo } from '@/lib/situations';
+import { situationUrl } from '@/lib/content';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const items = await getCollection('phrases');
-const situations = {
-  souk: { fr: 'Au souk', en: 'In the souk' },
-  taxi: { fr: 'En taxi', en: 'In a taxi' },
-  restaurant: { fr: 'Au restaurant', en: 'At the restaurant' },
-  politesse: { fr: 'Politesse', en: 'Politeness' },
-} as const;
 const title = lang === 'fr' ? 'Darija de poche : les phrases utiles au Maroc' : 'Pocket Darija: useful phrases for Morocco';
 const description =
   lang === 'fr'
@@ -26,12 +22,14 @@ const description =
 >
   <h1 class="text-3xl font-bold sm:text-4xl">{title}</h1>
   {
-    (Object.keys(situations) as (keyof typeof situations)[]).map((s) => {
+    SITUATIONS.map((s) => {
       const list = items.filter((p) => p.data.situation === s);
       return (
         list.length > 0 && (
           <section class="mt-6">
-            <h2 class="mb-3 text-2xl font-semibold">{situations[s][lang]}</h2>
+            <h2 class="mb-3 text-2xl font-semibold">
+              <a href={situationUrl(lang, s)} class="hover:text-zellige hover:underline">{situationInfo[s].label[lang]} →</a>
+            </h2>
             <ul class="grid gap-3 sm:grid-cols-2">
               {list.map((p) => (
                 <li>

@@ -1,0 +1,105 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BudgetCalculator from '@/components/BudgetCalculator.astro';
+import RelatedLinks from '@/components/RelatedLinks.astro';
+import AffiliateBox from '@/components/AffiliateBox.astro';
+import Faq from '@/components/Faq.astro';
+import UpdatedAt from '@/components/UpdatedAt.astro';
+import { type Lang, t, path, otherLang } from '@/i18n/ui';
+import { faqLd } from '@/lib/seo';
+import { type Ville, getObjets, getItineraires, getPhrases, objetUrl, phraseUrl, itineraireUrl, villeUrl } from '@/lib/content';
+import budget from '@/data/budget.json';
+
+interface Props { lang: Lang; entry: Ville }
+const { lang, entry } = Astro.props;
+const d = entry.data;
+const other = otherLang(lang);
+const alternates = { [lang]: villeUrl(lang, entry), [other]: villeUrl(other, entry) } as Record<Lang, string>;
+const city = budget.cities[entry.id as keyof typeof budget.cities];
+if (!city) throw new Error(`src/content/villes/${entry.id}.json has no matching city in src/data/budget.json`);
+
+// Per person per day, by style: lodging is shared by roomCapacity travellers.
+const fmt = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 0 });
+const perDay = Object.entries(budget.styles).map(([id, s]) => {
+  const { lodging, ...rest } = s.perDay;
+  const pp = (lodging / budget.roomCapacity + Object.values(rest).reduce((a, b) => a + b, 0)) * city.factor;
+  return { id, label: s.label[lang], pp };
+});
+
+const objets = (await getObjets()).filter((o) => o.data.cities.includes(entry.id));
+const itins = (await getItineraires()).filter((i) => i.data.city === entry.id && i.data.lang === lang);
+const phrases = (await getPhrases()).filter((p) => p.data.situation === 'taxi' || p.data.situation === 'souk').slice(0, 6);
+
+const title = lang === 'fr' ? `Budget ${d.name.fr} : combien prévoir par jour ?` : `${d.name.en} budget: how much per day?`;
+const L = {
+  fr: { perDay: 'Par jour et par personne', style: 'Style', demo: 'Valeurs de démonstration, à vérifier.', calc: 'Calculer votre budget', tips: 'Conseils pour votre budget', items: 'Prix au souk', phr: 'Darija utile', itin: 'Itinéraires' },
+  en: { perDay: 'Per day per person', style: 'Style', demo: 'Demo values, to be verified.', calc: 'Work out your budget', tips: 'Budget tips', items: 'Souk prices', phr: 'Useful Darija', itin: 'Itineraries' },
+}[lang];
+---
+
+<BaseLayout
+  {lang}
+  {title}
+  description={d.description[lang]}
+  {alternates}
+  draft={d.draft}
+  breadcrumbs={[
+    { name: t(lang, 'nav.home'), href: path(lang) },
+    { name: t(lang, 'nav.budget'), href: path(lang, 'budget') },
+    { name: d.name[lang], href: alternates[lang] },
+  ]}
+  jsonLd={[faqLd(d.faq, lang)]}
+>
+  <article>
+    <h1 class="text-3xl font-bold sm:text-4xl">{title}</h1>
+    <UpdatedAt {lang} date={d.updated} />
+    <p class="mt-4 text-lg leading-relaxed">{d.intro[lang]}</p>
+
+    <section class="mt-6">
+      <h2 class="mb-3 text-2xl font-semibold">{L.perDay}</h2>
+      <table class="bc-card w-full border-separate border-spacing-0 overflow-hidden text-left">
+        <thead class="bc-label bg-plaster-sunk"><tr><th class="p-3">{L.style}</th><th class="p-3">MAD</th></tr></thead>
+        <tbody>
+          {perDay.map((r) => (
+            <tr class="[&>td]:border-t [&>td]:border-hairline">
+              <td class="p-3">{r.label}</td>
+              <td class="bc-num p-3 font-semibold">
+                ≈ {fmt.format(r.pp)}
+                {!budget.verified && <span class="bc-stamp bc-stamp--verify ml-2">{t(lang, 'prices.toVerify')}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!budget.verified && <p class="mt-2 text-sm text-ink-muted">{L.demo}</p>}
+    </section>
+
+    <section class="mt-8">
+      <h2 class="mb-3 text-2xl font-semibold">{L.calc}</h2>
+      <BudgetCalculator {lang} city={entry.id} />
+    </section>
+
+    {
+      d.tips.length > 0 && (
+        <section class="mt-8">
+          <h2 class="mb-3 text-2xl font-semibold">{L.tips}</h2>
+          <ul class="list-disc space-y-1 pl-5 marker:text-brass">{d.tips.map((tip) => <li>{tip[lang]}</li>)}</ul>
+        </section>
+      )
+    }
+
+    {entry.id === 'marrakech' && <AffiliateBox {lang} slot="desert" />}
+    <AffiliateBox {lang} slot="esim" />
+
+    <RelatedLinks
+      {lang}
+      groups={[
+        { title: L.itin, links: itins.map((i) => ({ href: itineraireUrl(i), label: i.data.title, hint: `${i.data.days} ${t(lang, 'itin.days')}` })) },
+        { title: L.items, links: objets.map((o) => ({ href: objetUrl(lang, o), label: o.data.name[lang] })) },
+        { title: L.phr, links: phrases.map((p) => ({ href: phraseUrl(lang, p), label: p.data.latin, hint: p.data.meaning[lang] })) },
+      ]}
+    />
+
+    <Faq {lang} faq={d.faq} />
+  </article>
+</BaseLayout>

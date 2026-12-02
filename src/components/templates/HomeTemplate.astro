@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import SearchBox from '@/components/SearchBox.astro';
 import { type Lang, t, path } from '@/i18n/ui';
+import { getObjets, getPhrases, getVilles, getItineraires, objetUrl, phraseUrl, villeUrl, itineraireUrl } from '@/lib/content';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -10,20 +12,30 @@ const copy = {
     description: 'Préparez votre budget voyage au Maroc, connaissez le juste prix au souk et dites les bons mots en darija.',
     h1: 'Bchhal ? Le juste prix, le bon budget, les bons mots.',
     cards: [
-      { s: 'budget', h: 'Avant : votre budget', p: 'Riad, hammam, désert, taxis, pourboires : estimez votre voyage.' },
-      { s: 'prices', h: 'Au souk : le juste prix', p: 'Fourchettes par objet, par ville et par qualité.' },
-      { s: 'darija', h: 'Partout : la darija de poche', p: 'Les phrases utiles, en darija latine et arabe, à montrer en grand sur l’écran.' },
+      { s: 'budget', h: 'Avant : votre budget', p: 'Riad, hammam, désert, taxis, pourboires : estimez votre voyage.', cta: 'Calculer' },
+      { s: 'prices', h: 'Au souk : le juste prix', p: 'Fourchettes par objet, par ville et par qualité.', cta: 'Voir les prix' },
+      { s: 'darija', h: 'Partout : la darija de poche', p: 'Les phrases utiles, en darija latine et arabe, à montrer en grand sur l’écran.', cta: 'Voir les phrases' },
     ],
+    popular: 'Prix au souk',
+    phrase: 'La phrase du jour',
+    cities: 'Budget par ville',
+    itins: 'Itinéraires',
+    all: 'Tout voir',
   },
   en: {
     title: 'Morocco travel companion: fair prices, budget and Darija',
     description: 'Plan your Morocco travel budget, know the fair price in the souk and speak a few words of Darija.',
     h1: 'Bchhal? The fair price, the right budget, the right words.',
     cards: [
-      { s: 'budget', h: 'Before: your budget', p: 'Riad, hammam, desert, taxis, tips: estimate your trip.' },
-      { s: 'prices', h: 'In the souk: fair prices', p: 'Ranges per item, per city and per quality.' },
-      { s: 'darija', h: 'Everywhere: pocket Darija', p: 'Useful phrases in Latin and Arabic script, with a big-screen mode to show sellers.' },
+      { s: 'budget', h: 'Before: your budget', p: 'Riad, hammam, desert, taxis, tips: estimate your trip.', cta: 'Calculate' },
+      { s: 'prices', h: 'In the souk: fair prices', p: 'Ranges per item, per city and per quality.', cta: 'See prices' },
+      { s: 'darija', h: 'Everywhere: pocket Darija', p: 'Useful phrases in Latin and Arabic script, with a big-screen mode to show sellers.', cta: 'See phrases' },
     ],
+    popular: 'Souk prices',
+    phrase: 'Phrase of the day',
+    cities: 'Budget by city',
+    itins: 'Itineraries',
+    all: 'See all',
   },
 }[lang];
 const alternates = { fr: path('fr'), en: path('en') };
@@ -34,22 +46,92 @@ const siteLd = {
   url: new URL(path(lang), Astro.site).href,
   inLanguage: lang,
 };
+
+// "Popular" = first 6 items alphabetically until real traffic data exists (Search Console).
+const objets = (await getObjets()).sort((a, b) => a.data.name[lang].localeCompare(b.data.name[lang])).slice(0, 6);
+const phrases = (await getPhrases()).map((p) => ({ href: phraseUrl(lang, p), latin: p.data.latin, arabic: p.data.arabic, meaning: p.data.meaning[lang] }));
+const villes = await getVilles();
+const itins = (await getItineraires()).filter((i) => i.data.lang === lang).slice(0, 4);
 ---
 
 <BaseLayout {lang} title={copy.title} description={copy.description} {alternates} jsonLd={[siteLd]}>
   <section class="bc-zellige -mx-4 rounded-none px-4 py-10 sm:mx-0 sm:rounded-[var(--radius-md)] sm:px-8">
     <h1 class="text-4xl font-bold leading-tight sm:text-5xl">{copy.h1}</h1>
     <p class="mt-3 max-w-prose text-lg">{t(lang, 'site.tagline')}</p>
+    <div class="mt-6 max-w-lg"><SearchBox {lang} /></div>
   </section>
+
   <div class="mt-8 grid gap-4 sm:grid-cols-3">
     {
       copy.cards.map((c) => (
-        <a href={path(lang, c.s as 'budget' | 'prices' | 'darija')} class="bc-card block p-5">
+        <a href={path(lang, c.s as 'budget' | 'prices' | 'darija')} class="bc-card group flex flex-col p-5">
           <span class="bc-btn__star block text-saffron" aria-hidden="true" />
           <h2 class="mt-3 text-xl font-semibold text-zellige">{c.h}</h2>
-          <p class="mt-1 text-sm text-ink-muted">{c.p}</p>
+          <p class="mt-1 flex-1 text-sm text-ink-muted">{c.p}</p>
+          <span class="mt-3 text-sm font-semibold text-zellige group-hover:underline">{c.cta} →</span>
         </a>
       ))
     }
   </div>
+
+  <div class="mt-10 grid gap-8 sm:grid-cols-2">
+    <section>
+      <h2 class="mb-3 flex items-baseline justify-between text-2xl font-semibold">
+        {copy.popular} <a href={path(lang, 'prices')} class="text-sm font-medium text-zellige underline">{copy.all}</a>
+      </h2>
+      <ul class="grid gap-2">
+        {objets.map((o) => <li><a href={objetUrl(lang, o)} class="bc-card block p-3 font-medium">{o.data.name[lang]}</a></li>)}
+      </ul>
+    </section>
+
+    {
+      phrases.length > 0 && (
+        <section>
+          <h2 class="mb-3 text-2xl font-semibold">{copy.phrase}</h2>
+          {/* Rendered with the first phrase; the script swaps in the phrase of the day (stable for a whole day). */}
+          <a href={phrases[0].href} class="bc-phrase block no-underline" data-daily={JSON.stringify(phrases)}>
+            <p lang="ar" dir="rtl" class="bc-phrase__ar" data-ar>{phrases[0].arabic}</p>
+            <p class="bc-phrase__lat" data-lat>{phrases[0].latin}</p>
+            <p class="bc-phrase__mean" data-mean>{phrases[0].meaning}</p>
+          </a>
+        </section>
+      )
+    }
+  </div>
+
+  <div class="mt-10 grid gap-8 sm:grid-cols-2">
+    {
+      villes.length > 0 && (
+        <section>
+          <h2 class="mb-3 text-2xl font-semibold">{copy.cities}</h2>
+          <ul class="flex flex-wrap gap-2">
+            {villes.map((v) => <li><a href={villeUrl(lang, v)} class="bc-stamp hover:border-zellige">{v.data.name[lang]}</a></li>)}
+          </ul>
+        </section>
+      )
+    }
+    {
+      itins.length > 0 && (
+        <section>
+          <h2 class="mb-3 text-2xl font-semibold">{copy.itins}</h2>
+          <ul class="grid gap-2">
+            {itins.map((i) => <li><a href={itineraireUrl(i)} class="bc-card block p-3 font-medium">{i.data.title}</a></li>)}
+          </ul>
+        </section>
+      )
+    }
+  </div>
 </BaseLayout>
+
+<script>
+  type P = { href: string; latin: string; arabic: string; meaning: string };
+  const el = document.querySelector<HTMLAnchorElement>('[data-daily]');
+  if (el) {
+    const list = JSON.parse(el.dataset.daily!) as P[];
+    const p = list[Math.floor(Date.now() / 86_400_000) % list.length];
+    el.href = p.href;
+    el.querySelector('[data-ar]')!.textContent = p.arabic;
+    el.querySelector('[data-lat]')!.textContent = p.latin;
+    el.querySelector('[data-mean]')!.textContent = p.meaning;
+  }
+</script>

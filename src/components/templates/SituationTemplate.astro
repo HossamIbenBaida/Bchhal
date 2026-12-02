@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import RelatedLinks from '@/components/RelatedLinks.astro';
+import { type Lang, t, path } from '@/i18n/ui';
+import { situationInfo, type Situation } from '@/lib/situations';
+import { getPhrases, getObjets, phraseUrl, objetUrl, situationUrl } from '@/lib/content';
+
+interface Props { lang: Lang; situation: Situation }
+const { lang, situation } = Astro.props;
+const info = situationInfo[situation];
+const phrases = (await getPhrases()).filter((p) => p.data.situation === situation);
+const objetIds = new Set(phrases.flatMap((p) => p.data.objets));
+const objets = (await getObjets()).filter((o) => objetIds.has(o.id));
+
+// DefinedTermSet: a list of terms with their meaning, a good fit for a phrasebook page.
+const termsLd = {
+  '@context': 'https://schema.org',
+  '@type': 'DefinedTermSet',
+  name: info.title[lang],
+  inLanguage: 'ary',
+  hasDefinedTerm: phrases.map((p) => ({
+    '@type': 'DefinedTerm',
+    name: p.data.latin,
+    alternateName: p.data.arabic,
+    description: p.data.meaning[lang],
+    url: new URL(phraseUrl(lang, p), Astro.site).href,
+  })),
+};
+---
+
+<BaseLayout
+  {lang}
+  title={info.title[lang]}
+  description={info.intro[lang]}
+  alternates={{ fr: situationUrl('fr', situation), en: situationUrl('en', situation) }}
+  breadcrumbs={[
+    { name: t(lang, 'nav.home'), href: path(lang) },
+    { name: t(lang, 'nav.darija'), href: path(lang, 'darija') },
+    { name: info.label[lang], href: situationUrl(lang, situation) },
+  ]}
+  jsonLd={[termsLd]}
+>
+  <h1 class="text-3xl font-bold sm:text-4xl">{info.title[lang]}</h1>
+  <p class="my-4 text-lg">{info.intro[lang]}</p>
+
+  <ol class="grid gap-3">
+    {
+      phrases.map((p) => (
+        <li>
+          <a href={phraseUrl(lang, p)} class="bc-card grid gap-1 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+            <span>
+              <span class="font-display text-xl font-semibold">{p.data.latin}</span>
+              <span class="block text-sm text-ink-muted">{p.data.meaning[lang]}</span>
+            </span>
+            <span lang="ar" dir="rtl" class="bc-ar text-3xl text-zellige">{p.data.arabic}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+
+  <RelatedLinks
+    {lang}
+    groups={[{ title: t(lang, 'nav.prices'), links: objets.map((o) => ({ href: objetUrl(lang, o), label: o.data.name[lang] })) }]}
+  />
+</BaseLayout>

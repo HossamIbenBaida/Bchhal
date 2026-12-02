@@ -1,0 +1,44 @@
+{
+  "slug": { "fr": "marrakech", "en": "marrakech" },
+  "name": { "fr": "Marrakech", "en": "Marrakech" },
+  "description": {
+    "fr": "Quel budget prévoir pour Marrakech ? Coût par jour et par personne selon votre style (routard, confort, luxe) : riad, repas, taxis, hammam et pourboires.",
+    "en": "What budget do you need for Marrakech? Daily cost per person by travel style (backpacker, comfort, luxury): riad, food, taxis, hammam and tips."
+  },
+  "intro": {
+    "fr": "Marrakech est souvent la première étape d’un voyage au Maroc. Le budget dépend surtout de l’hébergement : un riad dans la médina, une auberge ou un hôtel en ville nouvelle. Les autres postes sont les repas, les petits taxis, le hammam, les pourboires et les souvenirs du souk. Ajustez le calculateur à votre voyage.",
+    "en": "Marrakech is often the first stop of a trip to Morocco. Your budget depends mostly on where you sleep: a riad in the medina, a hostel or a hotel in the new town. The other items are food, petit taxis, the hammam, tips and souk souvenirs. Adjust the calculator to your trip."
+  },
+  "tips": [
+    {
+      "fr": "Mettez-vous d’accord sur le prix du taxi avant de monter, ou demandez le compteur.",
+      "en": "Agree on the taxi fare before getting in, or ask for the meter."
+    },
+    {
+      "fr": "Gardez de la petite monnaie en dirhams pour les pourboires et les petits achats.",
+      "en": "Keep small change in dirhams for tips and small purchases."
+    },
+    {
+      "fr": "Avant d’acheter au souk, consultez la fourchette juste de l’objet sur ce site.",
+      "en": "Before buying in the souk, check the item's fair range on this site."
+    }
+  ],
+  "updated": "2026-12-01",
+  "draft": false,
+  "faq": [
+    {
+      "q": { "fr": "Les montants sont-ils vérifiés ?", "en": "Are the amounts verified?" },
+      "a": {
+        "fr": "Pas encore. Ce sont des valeurs de démonstration, remplacées au fur et à mesure par des relevés faits sur place à Marrakech. La date de mise à jour est indiquée en haut de la page.",
+        "en": "Not yet. They are demo values, replaced step by step with surveys done on the ground in Marrakech. The update date is shown at the top of the page."
+      }
+    },
+    {
+      "q": { "fr": "Le budget est-il par personne ou pour le groupe ?", "en": "Is the budget per person or for the group?" },
+      "a": {
+        "fr": "Les deux sont affichés. L’hébergement est compté par chambre (deux voyageurs par chambre) : voyager seul coûte donc plus cher par personne.",
+        "en": "Both are shown. Lodging is counted per room (two travellers per room), so travelling alone costs more per person."
+      }
+    }
+  ]
+}

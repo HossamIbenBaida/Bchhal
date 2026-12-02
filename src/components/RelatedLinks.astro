@@ -1,0 +1,37 @@
+---
+/**
+ * "See also" block: the internal linking objet ↔ phrase ↔ city budget ↔ itinerary.
+ * Each page passes the links it knows; empty groups are skipped.
+ */
+import { type Lang, t } from '@/i18n/ui';
+
+export type RelatedLink = { href: string; label: string; hint?: string };
+interface Props { lang: Lang; groups: { title: string; links: RelatedLink[] }[] }
+const { lang, groups } = Astro.props;
+const visible = groups.filter((g) => g.links.length > 0);
+---
+
+{
+  visible.length > 0 && (
+    <section class="mt-8">
+      <h2 class="mb-3 text-2xl font-semibold">{t(lang, 'common.related')}</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {visible.map((g) => (
+          <div>
+            <h3 class="bc-label mb-2">{g.title}</h3>
+            <ul class="grid gap-2">
+              {g.links.map((l) => (
+                <li>
+                  <a href={l.href} class="bc-card flex items-baseline justify-between gap-3 p-3">
+                    <span class="font-medium text-zellige">{l.label}</span>
+                    {l.hint && <span class="text-right text-sm text-ink-muted">{l.hint}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}

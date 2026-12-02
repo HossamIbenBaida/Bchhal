@@ -2,43 +2,54 @@
 /**
  * Simple Morocco budget calculator (vanilla JS, ~2 KB).
  * Values come from src/data/budget.json and are DEMO values until field surveys.
- * Reads ?city=<id> so item pages can link to the budget of their city.
+ * Shows two clear totals: for the whole group and per person.
+ * Lodging is counted per room (budget.roomCapacity travellers per room), so a solo
+ * traveller pays the whole room while a couple shares it.
+ * Reads ?city=<id>&days=<n> so other pages can prefill it; the `city` prop does the same at build time.
  */
 import { type Lang } from '@/i18n/ui';
 import budget from '@/data/budget.json';
 
-interface Props { lang: Lang }
-const { lang } = Astro.props;
+interface Props { lang: Lang; city?: string; days?: number }
+const { lang, city, days = 7 } = Astro.props;
 
 const L = {
   fr: {
     city: 'Ville', days: 'Nombre de jours', travelers: 'Voyageurs', style: 'Style de voyage',
-    extras: 'Extras', total: 'Total estimé', perPerson: 'par personne', perDay: 'par jour et par personne',
+    extras: 'Extras', group: 'Total pour le groupe', perPerson: 'Par personne', perDay: 'par jour et par personne',
+    rooms: 'chambre(s) comptée(s)', breakdown: 'Détail pour le groupe',
     demo: 'Valeurs de démonstration, pas encore vérifiées sur le terrain. Ne les utilisez pas comme référence.',
-    rate: 'Taux de change indicatif',
+    rate: 'Taux de change indicatif', excl: 'Hors vols internationaux.',
   },
   en: {
     city: 'City', days: 'Number of days', travelers: 'Travellers', style: 'Travel style',
-    extras: 'Extras', total: 'Estimated total', perPerson: 'per person', perDay: 'per day per person',
+    extras: 'Extras', group: 'Total for the group', perPerson: 'Per person', perDay: 'per day per person',
+    rooms: 'room(s) counted', breakdown: 'Breakdown for the group',
     demo: 'Demo values, not yet verified on the ground. Do not rely on them yet.',
-    rate: 'Indicative exchange rate',
+    rate: 'Indicative exchange rate', excl: 'International flights not included.',
   },
 }[lang];
 ---
 
-<form id="budget-calc" class="bc-card grid gap-5 p-4 sm:p-6" data-budget={JSON.stringify(budget)} data-lang={lang}>
+<form
+  id="budget-calc"
+  class="bc-card grid gap-5 p-4 sm:p-6"
+  data-budget={JSON.stringify(budget)}
+  data-lang={lang}
+  data-rooms-label={L.rooms}
+>
   {!budget.verified && <p class="bc-note"><span class="bc-stamp bc-stamp--verify shrink-0">!</span><span>{L.demo}</span></p>}
 
   <div class="grid gap-4 sm:grid-cols-3">
     <label class="grid gap-1 text-sm font-medium">
       {L.city}
       <select name="city" class="bc-field">
-        {Object.entries(budget.cities).map(([id, c]) => <option value={id}>{c[lang]}</option>)}
+        {Object.entries(budget.cities).map(([id, c]) => <option value={id} selected={id === city}>{c[lang]}</option>)}
       </select>
     </label>
     <label class="grid gap-1 text-sm font-medium">
       {L.days}
-      <input type="number" name="days" min="1" max="60" value="7" class="bc-field" />
+      <input type="number" name="days" min="1" max="60" value={days} class="bc-field" />
     </label>
     <label class="grid gap-1 text-sm font-medium">
       {L.travelers}
@@ -72,22 +83,36 @@ const L = {
     </div>
   </fieldset>
 
-  <output name="result" class="block rounded-[var(--radius-md)] border border-zellige bg-zellige-soft p-4" aria-live="polite">
-    <p class="text-sm">{L.total}</p>
-    <p class="bc-num font-display text-3xl font-bold"><span data-total>—</span> MAD <span class="text-lg font-normal">(≈ <span data-eur>—</span> €)</span></p>
-    <p class="text-sm"><span data-pp>—</span> MAD {L.perPerson}</p>
-    <ul data-lines class="mt-3 grid gap-1 text-sm"></ul>
-    <p class="mt-2 text-xs text-ink-muted">{L.rate} : 1 € ≈ {budget.eurToMad} MAD</p>
+  <output name="result" class="grid gap-3 rounded-[var(--radius-md)] border border-zellige bg-zellige-soft p-4" aria-live="polite">
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <p class="bc-label">{L.group} (<span data-people>—</span>)</p>
+        <p class="bc-num font-display text-3xl font-bold"><span data-total>—</span> MAD</p>
+        <p class="text-sm">≈ <span data-eur>—</span> €</p>
+      </div>
+      <div>
+        <p class="bc-label">{L.perPerson}</p>
+        <p class="bc-num font-display text-3xl font-bold"><span data-pp>—</span> MAD</p>
+        <p class="text-sm">≈ <span data-ppd>—</span> MAD {L.perDay}</p>
+      </div>
+    </div>
+    <details>
+      <summary class="cursor-pointer text-sm font-medium">{L.breakdown}</summary>
+      <ul data-lines class="mt-2 grid gap-1 text-sm"></ul>
+    </details>
+    <p class="text-xs text-ink-muted">{L.excl} {L.rate} : 1 € ≈ {budget.eurToMad} MAD</p>
   </output>
 </form>
 
 <script>
+  type I18n = Record<string, string>;
   type Budget = {
     eurToMad: number;
+    roomCapacity: number;
     cities: Record<string, { factor: number }>;
     styles: Record<string, { perDay: Record<string, number> }>;
-    extras: Record<string, Record<string, number | string>>;
-    categories: Record<string, Record<string, string>>;
+    extras: Record<string, I18n & { per: 'person' | 'group' } & Record<string, number | string>>;
+    categories: Record<string, I18n>;
   };
 
   const form = document.querySelector<HTMLFormElement>('#budget-calc');
@@ -97,28 +122,41 @@ const L = {
     const fmt = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { maximumFractionDigits: 0 });
     const $ = (sel: string) => form.querySelector<HTMLElement>(sel)!;
 
-    const cityParam = new URLSearchParams(location.search).get('city');
+    // Prefill from the URL (?city=fes&days=3), used by itinerary and item pages.
+    const params = new URLSearchParams(location.search);
+    const cityParam = params.get('city');
     if (cityParam && cityParam in data.cities) (form.elements.namedItem('city') as HTMLSelectElement).value = cityParam;
+    const daysParam = Number(params.get('days'));
+    if (daysParam >= 1 && daysParam <= 60) (form.elements.namedItem('days') as HTMLInputElement).value = String(daysParam);
 
     const compute = () => {
       const fd = new FormData(form);
       const days = Math.max(1, Number(fd.get('days')) || 1);
       const people = Math.max(1, Number(fd.get('travelers')) || 1);
+      const rooms = Math.ceil(people / data.roomCapacity);
       const style = String(fd.get('style'));
       const factor = data.cities[String(fd.get('city'))]?.factor ?? 1;
-      const lines: [string, number][] = Object.entries(data.styles[style].perDay).map(([k, v]) => [
-        data.categories[k][lang],
-        v * days * factor,
-      ]);
+
+      // Every line is a total for the whole group.
+      const lines: [string, number][] = Object.entries(data.styles[style].perDay).map(([k, v]) => {
+        const label = data.categories[k][lang];
+        return k === 'lodging'
+          ? [`${label} (${rooms} ${form.dataset.roomsLabel})`, v * days * factor * rooms]
+          : [label, v * days * factor * people];
+      });
       for (const id of fd.getAll('extras')) {
         const e = data.extras[String(id)];
-        lines.push([String(e[lang]), Number(e[style]) * factor]);
+        const unit = Number(e[style]) * factor;
+        lines.push([String(e[lang]), e.per === 'group' ? unit : unit * people]);
       }
-      const pp = lines.reduce((sum, [, v]) => sum + v, 0);
-      const total = pp * people;
+
+      const total = lines.reduce((sum, [, v]) => sum + v, 0);
+      const pp = total / people;
+      $('[data-people]').textContent = String(people);
       $('[data-total]').textContent = fmt.format(total);
       $('[data-eur]').textContent = fmt.format(total / data.eurToMad);
       $('[data-pp]').textContent = fmt.format(pp);
+      $('[data-ppd]').textContent = fmt.format(pp / days);
       $('[data-lines]').replaceChildren(
         ...lines.map(([label, v]) => {
           const li = document.createElement('li');

@@ -1,0 +1,35 @@
+{
+  "_note": "Affiliate link slots. Paste your tracked URL in `url` once your partner account is approved. While `url` is empty, the box only shows in `npm run dev` (as a placeholder), never in production. Commissions are not published by every partner: check them in your partner dashboard.",
+  "slots": {
+    "desert": {
+      "partner": "Viator",
+      "url": "",
+      "title": { "fr": "Excursion dans le désert depuis Marrakech", "en": "Desert trip from Marrakech" },
+      "text": {
+        "fr": "Comparez les excursions de 2 ou 3 jours vers Merzouga ou Zagora, avec les avis des voyageurs.",
+        "en": "Compare 2 or 3-day trips to Merzouga or Zagora, with traveller reviews."
+      },
+      "cta": { "fr": "Voir les excursions", "en": "See the trips" }
+    },
+    "souk-tour": {
+      "partner": "Viator",
+      "url": "",
+      "title": { "fr": "Visite guidée des souks", "en": "Guided souk tour" },
+      "text": {
+        "fr": "Une première visite avec un guide aide à repérer les coopératives et les bons quartiers d’artisans.",
+        "en": "A first visit with a guide helps you find the cooperatives and the right craft quarters."
+      },
+      "cta": { "fr": "Voir les visites", "en": "See the tours" }
+    },
+    "esim": {
+      "partner": "eSIM",
+      "url": "",
+      "title": { "fr": "Internet au Maroc dès l’arrivée", "en": "Mobile data in Morocco from arrival" },
+      "text": {
+        "fr": "Une eSIM s’installe avant le départ. Utile pour la carte, le taxi et ce site.",
+        "en": "An eSIM is set up before you leave. Handy for maps, taxis and this site."
+      },
+      "cta": { "fr": "Comparer les eSIM", "en": "Compare eSIMs" }
+    }
+  }
+}

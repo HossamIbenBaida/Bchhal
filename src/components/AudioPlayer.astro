@@ -13,8 +13,10 @@ interface Props {
   arabic: string;
   file?: string;
   recorded: boolean;
+  /** Next phrase of the same situation, linked from the full-screen mode. */
+  nextHref?: string;
 }
-const { lang, latin, arabic, file, recorded } = Astro.props;
+const { lang, latin, arabic, file, recorded, nextHref } = Astro.props;
 const base = import.meta.env.PUBLIC_AUDIO_BASE || '/audio/';
 const src = FEATURES.audio && file && recorded ? `${base.replace(/\/?$/, '/')}${file}` : null;
 ---
@@ -40,8 +42,9 @@ const src = FEATURES.audio && file && recorded ? `${base.replace(/\/?$/, '/')}${
     <div class="flex h-full flex-col items-center justify-center gap-6 text-center">
       <p lang="ar" dir="rtl" class="bc-show__ar">{arabic}</p>
       <p class="bc-show__lat">{latin}</p>
-      <form method="dialog">
+      <form method="dialog" class="flex flex-wrap justify-center gap-3">
         <button class="bc-btn bc-btn--ghost" style="color: var(--on-night)">{t(lang, 'darija.close')}</button>
+        {nextHref && <a href={`${nextHref}#show`} class="bc-btn bc-btn--saffron">{t(lang, 'darija.next')} →</a>}
       </form>
     </div>
   </dialog>
@@ -57,5 +60,7 @@ const src = FEATURES.audio && file && recorded ? `${base.replace(/\/?$/, '/')}${
     });
     const dialog = root.querySelector<HTMLDialogElement>('[data-screen]');
     root.querySelector('[data-show]')?.addEventListener('click', () => dialog?.showModal());
+    // Arriving from "next phrase" in show-the-screen mode: stay in that mode.
+    if (location.hash === '#show') dialog?.showModal();
   });
 </script>

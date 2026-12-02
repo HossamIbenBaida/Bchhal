@@ -1,0 +1,63 @@
+---
+/**
+ * Static search over items, phrases and city budgets: the index is built at build time
+ * and embedded in the page (a few KB), so it works with no server and offline later.
+ */
+import { type Lang } from '@/i18n/ui';
+import { getObjets, getPhrases, getVilles, objetUrl, phraseUrl, villeUrl } from '@/lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const L = {
+  fr: { label: 'Chercher un objet, une phrase, une ville', ph: 'tapis, combien, Marrakech…', none: 'Aucun résultat.', kinds: { o: 'Prix', p: 'Darija', v: 'Budget' } },
+  en: { label: 'Search an item, a phrase, a city', ph: 'rug, how much, Marrakech…', none: 'No results.', kinds: { o: 'Price', p: 'Darija', v: 'Budget' } },
+}[lang];
+
+const index = [
+  ...(await getObjets()).map((o) => ({ k: L.kinds.o, t: o.data.name[lang], s: `${o.data.name.fr} ${o.data.name.en} ${o.id}`, h: objetUrl(lang, o) })),
+  ...(await getPhrases()).map((p) => ({ k: L.kinds.p, t: `${p.data.latin} · ${p.data.meaning[lang]}`, s: `${p.data.latin} ${p.data.meaning.fr} ${p.data.meaning.en}`, h: phraseUrl(lang, p) })),
+  ...(await getVilles()).map((v) => ({ k: L.kinds.v, t: v.data.name[lang], s: `${v.data.name.fr} ${v.data.name.en}`, h: villeUrl(lang, v) })),
+];
+---
+
+<div class="bc-search relative" data-index={JSON.stringify(index)} data-none={L.none}>
+  <label for="bc-search-input" class="bc-label mb-1 block">{L.label}</label>
+  <input id="bc-search-input" type="search" class="bc-field w-full" placeholder={L.ph} autocomplete="off" aria-controls="bc-search-results" />
+  <ul id="bc-search-results" class="mt-2 grid gap-1" aria-live="polite"></ul>
+</div>
+
+<script>
+  type Hit = { k: string; t: string; s: string; h: string };
+  // Lowercase and strip accents so "fes" finds "Fès".
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  document.querySelectorAll<HTMLElement>('.bc-search').forEach((root) => {
+    const index = (JSON.parse(root.dataset.index!) as Hit[]).map((h) => ({ ...h, n: norm(`${h.t} ${h.s}`) }));
+    const input = root.querySelector('input')!;
+    const out = root.querySelector('ul')!;
+    input.addEventListener('input', () => {
+      const q = norm(input.value.trim());
+      if (q.length < 2) return out.replaceChildren();
+      const hits = index.filter((h) => q.split(/\s+/).every((w) => h.n.includes(w))).slice(0, 8);
+      out.replaceChildren(
+        ...(hits.length
+          ? hits.map((h) => {
+              const li = document.createElement('li');
+              const a = document.createElement('a');
+              a.href = h.h;
+              a.className = 'bc-card flex items-baseline justify-between gap-3 p-3';
+              const title = document.createElement('span');
+              title.className = 'font-medium text-zellige';
+              title.textContent = h.t;
+              const kind = document.createElement('span');
+              kind.className = 'bc-label';
+              kind.textContent = h.k;
+              a.append(title, kind);
+              li.append(a);
+              return li;
+            })
+          : [Object.assign(document.createElement('li'), { className: 'text-sm text-ink-muted', textContent: root.dataset.none })]),
+      );
+    });
+  });
+</script>

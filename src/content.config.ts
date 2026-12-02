@@ -1,12 +1,13 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { SITUATIONS } from './lib/situations';
 
 /**
  * The entry id is the file name (tapis.json -> "tapis"), not the `slug` field,
  * because `slug` holds the localised URL segment of each language.
  */
-const fileId = ({ entry }: { entry: string }) => entry.replace(/\.(json|md)$/, '');
+const fileId = ({ entry }: { entry: string }) => entry.replace(/\.(json|md)$/, '').replace(/^.*\//, '');
 
 /** A string translated in every supported language. */
 const i18n = z.object({ fr: z.string(), en: z.string() });
@@ -20,9 +21,14 @@ const faq = z.array(z.object({ q: i18n, a: i18n })).default([]);
  */
 const objets = defineCollection({
   loader: glob({ pattern: '*.json', base: './src/content/objets', generateId: fileId }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     slug: i18n,
     name: i18n,
+    /** Optional page title; defaults to "Prix d'un {name} au souk" when missing. */
+    title: i18n.optional(),
+    /** Optional photo, path relative to the JSON file (e.g. "./tapis.jpg"). Use your own photos only. */
+    image: image().optional(),
+    imageAlt: i18n.optional(),
     description: i18n,
     intro: i18n,
     updated: z.coerce.date(),
@@ -54,7 +60,7 @@ const phrases = defineCollection({
     arabic: z.string(),
     meaning: i18n,
     description: i18n,
-    situation: z.enum(['souk', 'taxi', 'restaurant', 'politesse']),
+    situation: z.enum(SITUATIONS),
     usage: i18n,
     audio: z.string().optional(),
     audioRecorded: z.boolean().default(false),
@@ -66,17 +72,58 @@ const phrases = defineCollection({
   }),
 });
 
-/** Markdown city itineraries, used by the budget module later. */
+/**
+ * Markdown itineraries: one file per language.
+ * `key` links the FR and EN versions of the same itinerary (hreflang);
+ * `slug` is the URL segment; `city` must be a key of src/data/budget.json.
+ * `draft: true` builds the page in `npm run dev` only.
+ */
 const itineraires = defineCollection({
-  loader: glob({ pattern: '*.md', base: './src/content/itineraires', generateId: fileId }),
+  loader: glob({ pattern: '**/*.md', base: './src/content/itineraires', generateId: fileId }),
   schema: z.object({
     lang: z.enum(['fr', 'en']),
+    key: z.string(),
+    slug: z.string(),
     title: z.string(),
     description: z.string(),
     city: z.string(),
     days: z.number().int().positive(),
     updated: z.coerce.date(),
+    draft: z.boolean().default(false),
   }),
 });
 
-export const collections = { objets, phrases, itineraires };
+/**
+ * One JSON file = the editorial part of one city budget page (/fr/budget/<slug>/).
+ * The file name must match a city key of src/data/budget.json, which holds the numbers.
+ */
+const villes = defineCollection({
+  loader: glob({ pattern: '*.json', base: './src/content/villes', generateId: fileId }),
+  schema: z.object({
+    slug: i18n,
+    name: i18n,
+    description: i18n,
+    intro: i18n,
+    tips: z.array(i18n).default([]),
+    updated: z.coerce.date(),
+    draft: z.boolean().default(false),
+    faq,
+  }),
+});
+
+/**
+ * Trust and legal pages (method, about, privacy, legal notice), one Markdown file per language:
+ * pages/methode.fr.md, pages/methode.en.md… Routes are fixed in src/pages.
+ */
+const pages = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/pages', generateId: fileId }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    updated: z.coerce.date(),
+    /** true while the text has not been reviewed (shown as a notice on the page). */
+    toReview: z.boolean().default(false),
+  }),
+});
+
+export const collections = { objets, phrases, itineraires, villes, pages };
